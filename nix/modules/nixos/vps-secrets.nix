@@ -39,6 +39,13 @@ in
         mode = "0400";
       };
 
+      # Claude Code on the VPS (~/.claude/settings.json, rendered at activation).
+      longcat_api_key = {
+        owner = "root";
+        group = "root";
+        mode = "0400";
+      };
+
       # ADL API (/etc/adl-api.env)
       adl_database_url = mkSecret [ "adl-api.service" ];
       adl_jwt_secret = mkSecret [ "adl-api.service" ];

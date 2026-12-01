@@ -264,8 +264,10 @@ The configuration includes AI-powered Neovim features:
 - **No home-manager** — the home modules are not used here; packages/tools are declared directly
 - Hybrid boot (grub MBR + removable EFI) because the VPS firmware turned out to be legacy BIOS
 - Static networking via systemd-networkd (DHCP is only used by cloud-init)
-- hermes-agent + rtk are installed imperatively in `/root/.local/bin`, wrapped by a script so
-  they are on the system PATH
+- hermes-agent stays imperative in `/root/.local/bin` (it rewrites its own config), but the
+  agent CLIs (rtk, icm, opencode, claude-code, omp) are declarative via `vps-agent-tools.nix`;
+  a stray imperative `rtk` in `/root/.local/bin` is removed on activation so it does not shadow
+  the Nix profile one
 
 ## Customization
 
