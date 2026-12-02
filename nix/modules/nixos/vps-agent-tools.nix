@@ -69,8 +69,8 @@ in
     install -d -m 0755 /root/.agents/skills /root/.claude/skills
 
     # A stray imperative rtk sits in ~/.local/bin, which ~/.zprofile prepends to
-    # PATH, so it would shadow the declarative one below. It is the same version,
-    # so drop it and let the Nix profile own the binary.
+    # PATH, so it would shadow the declarative one declared above. It is the
+    # same version, so drop it and let the Nix profile own the binary.
     if [ -e /root/.local/bin/rtk ] && [ ! -L /root/.local/bin/rtk ]; then
       rm -f /root/.local/bin/rtk
     fi
@@ -107,7 +107,7 @@ in
     install -d -m 0755 /root/.claude
     umask 077
     $JQ --rawfile token "$SECRET" '
-      .env.ANTHROPIC_AUTH_TOKEN = ($token | rtrimstr "\n")
+      .env.ANTHROPIC_AUTH_TOKEN = ($token | rtrimstr("\n"))
     ' ${lib.escapeShellArg "${inputs.self}/.config/claude/settings.json"} > "$SETTINGS.tmp"
     mv "$SETTINGS.tmp" "$SETTINGS"
   '';
