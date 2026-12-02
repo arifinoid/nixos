@@ -95,23 +95,22 @@ in
     ${skillLinks}
   '';
 
-  # Claude Code settings and the ICM sync client env are rendered by sops-nix
-  # (see the templates below), so their secrets are injected without any
-  # ordering dependency on the activation script above.
-  sops.templates."/root/.claude/settings.json" = {
-    name = "root/.claude/settings.json";
-    path = "/root/.claude/settings.json";
-    mode = "0600";
-    owner = "root";
-    group = "root";
-    # The repo source carries a placeholder; sops-nix replaces it with the
-    # longcat token (same trick as the nine-router templates in vps-secrets.nix).
-    content =
-      lib.replaceStrings
-        [ "__LONGCAT_AUTH_TOKEN_FROM_SOPS__" ]
-        [ config.sops.placeholder.longcat_api_key ]
-        (builtins.readFile "${inputs.self}/.config/claude/settings.json");
-  };
+  # Claude Code settings: same source as the desktop hosts, with the LongCat
+  # token injected from sops. This runs after sops-nix has materialised the
+  # secret, and jq trims the trailing newline the secret carries so the JSON
+  # stays valid (the sops template mechanism would inject it verbatim).
+  system.activationScripts.vps-claude-settings = lib.stringAfter [ "setupSecrets" ] ''
+    JQ=${lib.escapeShellArg "${pkgs.jq}/bin/jq"}
+    SECRET=${lib.escapeShellArg config.sops.secrets.longcat_api_key.path}
+    SETTINGS=/root/.claude/settings.json
+
+    install -d -m 0755 /root/.claude
+    umask 077
+    $JQ --rawfile token "$SECRET" '
+      .env.ANTHROPIC_AUTH_TOKEN = ($token | rtrimstr "\n")
+    ' ${lib.escapeShellArg "${inputs.self}/.config/claude/settings.json"} > "$SETTINGS.tmp"
+    mv "$SETTINGS.tmp" "$SETTINGS"
+  '';
 
   # ICM sync client: the VPS is the canonical store, but it also runs a client
   # so memories made on this host join the same store.
@@ -134,6 +133,12 @@ in
     wants = [ "network-online.target" ];
     serviceConfig = {
       Type = "oneshot";
+      # icm-sync takes an exclusive lock on ~/.local/share/icm/sync-state.json
+      # before it does anything, and treats *any* failure to create that lock as
+      # "another sync is already running" — including a missing parent dir. On a
+      # fresh host the dir only appears once the icm CLI has run, so create it
+      # here or the first timer runs fail.
+      ExecStartPre = "${pkgs.coreutils}/bin/mkdir -p /root/.local/share/icm";
       ExecStart = "${sync}/bin/icm-sync";
       EnvironmentFile = "/root/.config/icm-sync/env";
     };
