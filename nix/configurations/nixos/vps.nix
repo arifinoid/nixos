@@ -28,6 +28,7 @@
     ezModules.vps-ask-api
     ezModules.vps-enggeek
     ezModules.vps-ssh
+    ezModules.vps-agent-tools
   ];
 
   nixpkgs.hostPlatform = "x86_64-linux";
