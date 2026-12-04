@@ -53,6 +53,10 @@ in
       OTP_TTL_SECONDS=300
       FONNTE_TOKEN=${config.sops.placeholder.nata_fonnte_token}
       WHATSAPP_PROVIDER=fonnte
+      # Empty means no gateway: the API ignores an empty key and billing stays
+      # manual. Production keys only — this host is not the sandbox.
+      MIDTRANS_SERVER_KEY=${config.sops.placeholder.nata_midtrans_server_key}
+      MIDTRANS_SANDBOX=false
     '';
   };
 

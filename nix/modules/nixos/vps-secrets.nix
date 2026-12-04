@@ -56,6 +56,9 @@ in
       nata_jwt_secret = mkSecret [ "nata-api.service" ];
       nata_brevo_api_key = mkSecret [ "nata-api.service" ];
       nata_fonnte_token = mkSecret [ "nata-api.service" ];
+      # An empty value is fine: the API treats an empty key as "no gateway" and
+      # keeps billing manual, so the secret can exist before the key is known.
+      nata_midtrans_server_key = mkSecret [ "nata-api.service" ];
 
       # job-hooker API (/etc/jobhooker.env)
       jobhooker_api_token = mkSecret [ "jobhooker.service" ];
