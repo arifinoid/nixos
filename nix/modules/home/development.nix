@@ -84,6 +84,7 @@ in
       eslint
       fzf
       gcc
+      gnumake
       go
       gofumpt
       goimports-reviser
@@ -93,6 +94,7 @@ in
       gopls
       inputs.herdr.packages.${pkgs.system}.default
       jq
+      just
       k9s
       lua5_4_compat
       lua-language-server

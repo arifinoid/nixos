@@ -18,6 +18,7 @@ let
     nxbw = "sudo nixos-rebuild switch --flake .#wsl-arifinoid";
     nxb = "sudo nixos-rebuild switch --flake .#arifinoid";
     nxbv = "nixos-rebuild switch --flake .#vps --target-host root@43.173.26.172";
+    nxr = "nixos-rebuild switch --rollback";
     svps = "ssh root@43.173.26.172";
     nfmt = "git ls-files '*.nix' | xargs -r nix run .#formatter.x86_64-linux --";
 
