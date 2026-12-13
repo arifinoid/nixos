@@ -39,8 +39,13 @@ in
         mode = "0400";
       };
 
-      # Claude Code on the VPS (~/.claude/settings.json, rendered at activation).
+      # Claude Code on the VPS (~/.claude/settings*.json, rendered at activation).
       longcat_api_key = {
+        owner = "root";
+        group = "root";
+        mode = "0400";
+      };
+      longcat_api_key_2 = {
         owner = "root";
         group = "root";
         mode = "0400";

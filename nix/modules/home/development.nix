@@ -27,37 +27,25 @@ in
   home.file.".omp/agent/models.yml".source = "${inputs.self}/.config/omp/agent/models.yml";
   home.file.".omp/agent/mcp.json".source = "${inputs.self}/.config/omp/agent/mcp.json";
 
-  # Claude Code stores user-scoped MCP servers in ~/.claude.json (stateful, not
-  # a plain config file), so merge the pencil server in without clobbering the
-  # rest of that file.
-  home.activation.claudeMcpPencil = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-    CLAUDE_JSON="$HOME/.claude.json"
-    if [ ! -f "$CLAUDE_JSON" ]; then
-      printf '%s\n' '{"mcpServers":{}}' > "$CLAUDE_JSON"
-      chmod 600 "$CLAUDE_JSON"
-    fi
-    ${pkgs.jq}/bin/jq '
-      .mcpServers = ((.mcpServers // {}) | .pencil = {
-        "type": "stdio",
-        "command": "/mnt/c/Users/Arif Kiki/AppData/Local/Programs/Pen/resources/app.asar.unpacked/out/mcp-server-windows-x64.exe",
-        "args": ["--app", "desktop"],
-        "env": {}
-      })
-    ' "$CLAUDE_JSON" > "$CLAUDE_JSON.tmp" && mv "$CLAUDE_JSON.tmp" "$CLAUDE_JSON"
-  '';
-
-  # The LongCat token is not committed. .config/claude/settings.json holds a
+  # The LongCat tokens are not committed. .config/claude/settings.json holds a
   # placeholder and the real ANTHROPIC_AUTH_TOKEN is injected at activation
   # from sops, so the secret never ends up in the repo or the nix store.
+  #
+  # Two settings files are rendered: settings.json uses longcat_api_key and is
+  # what plain `claude` reads, while settings-longcat2.json uses
+  # longcat_api_key_2 and is picked up by the `claude-longcat2` wrapper. That
+  # makes switching keys a per-invocation choice instead of rewriting state.
   home.activation.claudeSettings = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-    SECRET_FILE=${lib.escapeShellArg osConfig.sops.secrets.longcat_api_key.path}
-    SETTINGS="$HOME/.claude/settings.json"
     install -d -m 0755 "$HOME/.claude"
     umask 077
-    ${pkgs.jq}/bin/jq --rawfile token "$SECRET_FILE" \
-      '.env.ANTHROPIC_AUTH_TOKEN = ($token | rtrimstr("\n"))' \
-      ${lib.escapeShellArg "${inputs.self}/.config/claude/settings.json"} > "$SETTINGS.tmp"
-    mv "$SETTINGS.tmp" "$SETTINGS"
+    render_claude_settings() {
+      ${pkgs.jq}/bin/jq --rawfile token "$1" \
+        '.env.ANTHROPIC_AUTH_TOKEN = ($token | rtrimstr("\n"))' \
+        ${lib.escapeShellArg "${inputs.self}/.config/claude/settings.json"} > "$2.tmp"
+      mv "$2.tmp" "$2"
+    }
+    render_claude_settings ${lib.escapeShellArg osConfig.sops.secrets.longcat_api_key.path} "$HOME/.claude/settings.json"
+    render_claude_settings ${lib.escapeShellArg osConfig.sops.secrets.longcat_api_key_2.path} "$HOME/.claude/settings-longcat2.json"
   '';
 
   home.activation.wakatimeCfg = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
@@ -76,6 +64,12 @@ in
       npmCli.codebuddy
       bun
       unstablePkgs.claude-code
+      # Run Claude Code with the second LongCat key. Plain `claude` keeps using
+      # the first key, so a rate-limited session can just be restarted with
+      # `claude-longcat2`.
+      (writeShellScriptBin "claude-longcat2" ''
+        exec ${unstablePkgs.claude-code}/bin/claude --settings "$HOME/.claude/settings-longcat2.json" "$@"
+      '')
       bash-language-server
       cmake
       colima

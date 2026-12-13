@@ -2,8 +2,8 @@
 # the laptop/WSL hosts. The VPS has no home-manager (see README), so the
 # packages go to environment.systemPackages and the configs are installed into
 # /root by an activation script, from the same repo sources the home modules
-# use. Host-specific bits (the Windows-only pencil MCP, the npx-based rea
-# wrapper) are rewritten for the VPS.
+# use. Host-specific bits (the npx-based rea wrapper) are rewritten for the
+# VPS.
 {
   config,
   pkgs,
@@ -54,6 +54,9 @@ in
   environment.systemPackages = [
     unstablePkgs.opencode
     unstablePkgs.claude-code
+    (pkgs.writeShellScriptBin "claude-longcat2" ''
+      exec ${unstablePkgs.claude-code}/bin/claude --settings /root/.claude/settings-longcat2.json "$@"
+    '')
     ompPkg
     agentCli.rtk
     agentCli.icm
@@ -75,19 +78,18 @@ in
       rm -f /root/.local/bin/rtk
     fi
 
-    # OpenCode: the repo config, minus the Windows-only pencil MCP.
-    $JQ 'del(.mcp.pencil)' ${lib.escapeShellArg "${inputs.self}/.config/opencode/opencode.json"} > /root/.config/opencode/opencode.json.tmp
+    # OpenCode: the repo config as-is.
+    cp ${lib.escapeShellArg "${inputs.self}/.config/opencode/opencode.json"} /root/.config/opencode/opencode.json.tmp
     mv /root/.config/opencode/opencode.json.tmp /root/.config/opencode/opencode.json
 
     cp -r ${lib.escapeShellArg "${inputs.self}/.config/opencode/plugins/."} /root/.config/opencode/plugins/
     rm -rf /root/.config/opencode/node_modules
     ln -sfn ${lib.escapeShellArg "${opencodePlugin}/lib/node_modules"} /root/.config/opencode/node_modules
 
-    # omp: models as-is; the MCP file points rea at the store path and drops the
-    # Windows-only pencil server.
+    # omp: models as-is; the MCP file points rea at the store path.
     cp ${lib.escapeShellArg "${inputs.self}/.config/omp/agent/models.yml"} /root/.omp/agent/models.yml
     $JQ --arg rea ${lib.escapeShellArg "${npmCli.rea}/bin/rea"} '
-      .mcpServers.rea.command = $rea | del(.mcpServers.pencil)
+      .mcpServers.rea.command = $rea
     ' ${lib.escapeShellArg "${inputs.self}/.config/omp/agent/mcp.json"} > /root/.omp/agent/mcp.json.tmp
     mv /root/.omp/agent/mcp.json.tmp /root/.omp/agent/mcp.json
 
@@ -96,20 +98,25 @@ in
   '';
 
   # Claude Code settings: same source as the desktop hosts, with the LongCat
-  # token injected from sops. This runs after sops-nix has materialised the
-  # secret, and jq trims the trailing newline the secret carries so the JSON
+  # tokens injected from sops. This runs after sops-nix has materialised the
+  # secrets, and jq trims the trailing newline the secret carries so the JSON
   # stays valid (the sops template mechanism would inject it verbatim).
+  #
+  # Plain `claude` uses longcat_api_key; the `claude-longcat2` wrapper below
+  # loads the settings file rendered from longcat_api_key_2.
   system.activationScripts.vps-claude-settings = lib.stringAfter [ "setupSecrets" ] ''
     JQ=${lib.escapeShellArg "${pkgs.jq}/bin/jq"}
-    SECRET=${lib.escapeShellArg config.sops.secrets.longcat_api_key.path}
-    SETTINGS=/root/.claude/settings.json
 
     install -d -m 0755 /root/.claude
     umask 077
-    $JQ --rawfile token "$SECRET" '
-      .env.ANTHROPIC_AUTH_TOKEN = ($token | rtrimstr("\n"))
-    ' ${lib.escapeShellArg "${inputs.self}/.config/claude/settings.json"} > "$SETTINGS.tmp"
-    mv "$SETTINGS.tmp" "$SETTINGS"
+    render_claude_settings() {
+      $JQ --rawfile token "$1" '
+        .env.ANTHROPIC_AUTH_TOKEN = ($token | rtrimstr("\n"))
+      ' ${lib.escapeShellArg "${inputs.self}/.config/claude/settings.json"} > "$2.tmp"
+      mv "$2.tmp" "$2"
+    }
+    render_claude_settings ${lib.escapeShellArg config.sops.secrets.longcat_api_key.path} /root/.claude/settings.json
+    render_claude_settings ${lib.escapeShellArg config.sops.secrets.longcat_api_key_2.path} /root/.claude/settings-longcat2.json
   '';
 
   # ICM sync client: the VPS is the canonical store, but it also runs a client
