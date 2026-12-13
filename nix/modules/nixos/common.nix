@@ -94,6 +94,11 @@ in
         group = "users";
         mode = "0400";
       };
+      longcat_api_key_2 = {
+        owner = "arifinoid";
+        group = "users";
+        mode = "0400";
+      };
       # ICM sync client (~/.config/icm-sync/env, written at activation).
       icm_sync_token = {
         owner = "arifinoid";
