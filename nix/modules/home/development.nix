@@ -79,10 +79,11 @@ in
       fzf
       gcc
       gnumake
-      go
       gofumpt
       goimports-reviser
-      golangci-lint
+      # stable's golangci-lint is built with go1.24 and refuses to load configs
+      # for modules targeting go >= 1.27; unstable builds it with go1.27.3.
+      unstablePkgs.golangci-lint
       golines
       go-migrate
       gopls
@@ -140,7 +141,9 @@ in
     ++ lib.optionals (!isWSLHost) [ alacritty ];
 
   programs.go.enable = true;
-  programs.go.package = pkgs.go;
+  # release-25.05 ships Go 1.24, which cannot build modules that target
+  # go >= 1.27 (e.g. Scholaris / Laravel for Go). unstable has go_1_27.
+  programs.go.package = unstablePkgs.go_1_27;
 
   programs.omp.enable = true;
   programs.omp.package = inputs.omp.packages.${pkgs.system}.default.overrideAttrs (old: {
