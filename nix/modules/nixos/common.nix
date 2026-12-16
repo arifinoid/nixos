@@ -105,6 +105,20 @@ in
         group = "users";
         mode = "0400";
       };
+      # 9router client key, used by hermes and by the opencode/omp
+      # 100millionai provider (see modules/home/development.nix).
+      nine_router_api_key = {
+        owner = "arifinoid";
+        group = "users";
+        mode = "0400";
+      };
+      # Upstream 100millionai key, kept for the 9router provider
+      # connection. opencode/omp use nine_router_api_key instead.
+      "100millionai_api_key" = {
+        owner = "arifinoid";
+        group = "users";
+        mode = "0400";
+      };
     };
   };
 

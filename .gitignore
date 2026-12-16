@@ -188,6 +188,7 @@ secrets/*.env
 !secrets/*.env.sops
 # Plaintext API key hand-offs (e.g. longcat-nixos-wsl.txt) must never land here.
 longcat-*.txt
+100millionseek*.txt
 
 # End of https://www.toptal.com/developers/gitignore/api/node
 

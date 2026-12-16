@@ -166,13 +166,14 @@ Never commit the private key or put it in the repo — keep it only in
 | Name | Used by |
 |---|---|
 | `wakatime_api_key` | activity logger (every host with HM) |
-| `nine_router_api_key` | VPS: 9router auth key for hermes |
+| `nine_router_api_key` | 9router client key: hermes, opencode/omp `100millionai` provider |
 | `adl_database_url`, `adl_jwt_secret` | VPS: ADL API |
 | `adl_r2_account_id`, `adl_r2_access_key_id`, `adl_r2_secret_access_key` | VPS: ADL file service (Cloudflare R2) |
 | `nata_database_url`, `nata_migrate_database_url`, `nata_jwt_secret` | VPS: Nata API (runtime + migration) |
 | `nata_fonnte_token`, `nata_brevo_api_key`, `nata_app_password` | VPS: Nata integrations |
 | `jobhooker_database_url`, `jobhooker_api_token` | VPS: jobhooker |
 | `icm_sync_token` | VPS: ICM sync API, and every host's ICM sync client |
+| `100millionai_api_key` | upstream 100millionai key (9router provider connection; not used directly by opencode/omp) |
 
 ### Add an API key
 
@@ -229,6 +230,16 @@ Do not commit API keys, plaintext secret files, shell exports, or generated `/ru
 ### OpenCode configuration
 
 Home Manager links `.config/opencode/opencode.json` to `~/.config/opencode/opencode.json` during rebuild. Do not edit the generated path directly.
+
+### 100millionai via 9router
+
+The `100millionai` provider points at the local 9router gateway
+(`http://localhost:20128/v1`). 9router routes bare model ids through its
+global catalog, which maps `deepseek-v4.1-flash-free` to `openrouter` and
+fails with `No active credentials for provider: openrouter`. The OpenCode
+model entry therefore sets `id: 100millionai/deepseek-v4.1-flash-free` so
+the provider prefix reaches 9router, and the OMP entry uses the same wire
+id. OMP also caps `maxTokens` at 65536, the upstream limit.
 
 ## AI Integration
 
