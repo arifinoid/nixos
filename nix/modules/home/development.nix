@@ -22,10 +22,31 @@ in
 {
   imports = [ inputs.omp.homeManagerModules.default ];
 
-  xdg.configFile."opencode/opencode.json".source = "${inputs.self}/.config/opencode/opencode.json";
   xdg.configFile."opencode/plugins".source = "${inputs.self}/.config/opencode/plugins";
-  home.file.".omp/agent/models.yml".source = "${inputs.self}/.config/omp/agent/models.yml";
   home.file.".omp/agent/mcp.json".source = "${inputs.self}/.config/omp/agent/mcp.json";
+
+  # The 100millionai provider is reached through the local 9router, so the
+  # configs need the 9router *client* key (nine_router_api_key), not the
+  # upstream 100millionai key. The repo configs carry a placeholder and the
+  # real key is injected at activation from sops, so the secret never ends up
+  # in the repo or the nix store.
+  home.activation.agentProviderConfigs = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    install -d -m 0755 "$HOME/.config/opencode" "$HOME/.omp/agent"
+    umask 077
+    SECRET=${lib.escapeShellArg osConfig.sops.secrets.nine_router_api_key.path}
+    ${pkgs.jq}/bin/jq --rawfile key "$SECRET" \
+      '.provider."100millionai".options.apiKey = ($key | rtrimstr("\n"))' \
+      ${lib.escapeShellArg "${inputs.self}/.config/opencode/opencode.json"} \
+      > "$HOME/.config/opencode/opencode.json.tmp"
+    mv "$HOME/.config/opencode/opencode.json.tmp" "$HOME/.config/opencode/opencode.json"
+
+    KEY=$(cat "$SECRET")
+    KEY="$KEY" ${pkgs.yq-go}/bin/yq \
+      '.providers."100millionai".apiKey = strenv(KEY)' \
+      ${lib.escapeShellArg "${inputs.self}/.config/omp/agent/models.yml"} \
+      > "$HOME/.omp/agent/models.yml.tmp"
+    mv "$HOME/.omp/agent/models.yml.tmp" "$HOME/.omp/agent/models.yml"
+  '';
 
   # The LongCat tokens are not committed. .config/claude/settings.json holds a
   # placeholder and the real ANTHROPIC_AUTH_TOKEN is injected at activation

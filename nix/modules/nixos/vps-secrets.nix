@@ -45,6 +45,14 @@ in
         group = "root";
         mode = "0400";
       };
+
+      # Upstream 100millionai key, kept for the 9router provider
+      # connection. opencode/omp use nine_router_api_key instead.
+      "100millionai_api_key" = {
+        owner = "root";
+        group = "root";
+        mode = "0400";
+      };
       longcat_api_key_2 = {
         owner = "root";
         group = "root";

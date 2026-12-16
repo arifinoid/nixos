@@ -78,16 +78,14 @@ in
       rm -f /root/.local/bin/rtk
     fi
 
-    # OpenCode: the repo config as-is.
-    cp ${lib.escapeShellArg "${inputs.self}/.config/opencode/opencode.json"} /root/.config/opencode/opencode.json.tmp
-    mv /root/.config/opencode/opencode.json.tmp /root/.config/opencode/opencode.json
-
+    # OpenCode: the provider config is rendered after setupSecrets (see
+    # vps-agent-provider-config below); only the plugins are copied here.
     cp -r ${lib.escapeShellArg "${inputs.self}/.config/opencode/plugins/."} /root/.config/opencode/plugins/
     rm -rf /root/.config/opencode/node_modules
     ln -sfn ${lib.escapeShellArg "${opencodePlugin}/lib/node_modules"} /root/.config/opencode/node_modules
 
-    # omp: models as-is; the MCP file points rea at the store path.
-    cp ${lib.escapeShellArg "${inputs.self}/.config/omp/agent/models.yml"} /root/.omp/agent/models.yml
+    # omp: the MCP file points rea at the store path. The models file is
+    # rendered after setupSecrets (see vps-agent-provider-config below).
     $JQ --arg rea ${lib.escapeShellArg "${npmCli.rea}/bin/rea"} '
       .mcpServers.rea.command = $rea
     ' ${lib.escapeShellArg "${inputs.self}/.config/omp/agent/mcp.json"} > /root/.omp/agent/mcp.json.tmp
@@ -117,6 +115,29 @@ in
     }
     render_claude_settings ${lib.escapeShellArg config.sops.secrets.longcat_api_key.path} /root/.claude/settings.json
     render_claude_settings ${lib.escapeShellArg config.sops.secrets.longcat_api_key_2.path} /root/.claude/settings-longcat2.json
+  '';
+
+  # opencode/omp provider configs: the 9router *client* key is injected from
+  # sops into the placeholder the repo files carry, so it never reaches the
+  # repo or the nix store. The 100millionai upstream key stays inside 9router's
+  # provider connection. Runs after setupSecrets like the Claude settings above.
+  system.activationScripts.vps-agent-provider-config = lib.stringAfter [ "setupSecrets" ] ''
+    JQ=${lib.escapeShellArg "${pkgs.jq}/bin/jq"}
+    YQ=${lib.escapeShellArg "${pkgs.yq-go}/bin/yq"}
+    SECRET=${lib.escapeShellArg config.sops.secrets.nine_router_api_key.path}
+
+    install -d -m 0755 /root/.config/opencode /root/.omp/agent
+    umask 077
+    $JQ --rawfile key "$SECRET" '
+      .provider."100millionai".options.apiKey = ($key | rtrimstr("\n"))
+    ' ${lib.escapeShellArg "${inputs.self}/.config/opencode/opencode.json"} > /root/.config/opencode/opencode.json.tmp
+    mv /root/.config/opencode/opencode.json.tmp /root/.config/opencode/opencode.json
+
+    KEY=$(cat "$SECRET")
+    KEY="$KEY" $YQ '
+      .providers."100millionai".apiKey = strenv(KEY)
+    ' ${lib.escapeShellArg "${inputs.self}/.config/omp/agent/models.yml"} > /root/.omp/agent/models.yml.tmp
+    mv /root/.omp/agent/models.yml.tmp /root/.omp/agent/models.yml
   '';
 
   # ICM sync client: the VPS is the canonical store, but it also runs a client

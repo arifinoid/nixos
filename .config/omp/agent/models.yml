@@ -11,6 +11,10 @@ providers:
   llmkita:
     baseUrl: https://api.llm-kita.com/api/v1
     api: openai-completions
+    # The llmkita secret was removed from sops. OMP rejects a custom provider
+    # without apiKey unless auth is "none", which would disable every custom
+    # provider (including 100millionai). Re-add apiKey to use llmkita again.
+    auth: none
     models:
       - id: auto
         name: "auto (smart routing)"
@@ -18,3 +22,16 @@ providers:
         name: DeepSeek V4 Flash
       - id: glm-5.3
         name: GLM 5.3
+  100millionai:
+    baseUrl: http://localhost:20128/v1
+    api: openai-completions
+    apiKey: REPLACE_AT_ACTIVATION
+    models:
+      # 9router routes bare model ids through its global catalog, which maps
+      # this one to openrouter (no active credentials). The provider prefix is
+      # required so 9router sends it to the 100millionai connection.
+      - id: 100millionai/deepseek-v4.1-flash-free
+        name: DeepSeek V4.1 Flash (free)
+        # The catalog lists 384K for deepseek-v4.1-flash, but the
+        # 100millionai endpoint rejects max_tokens above 65536.
+        maxTokens: 65536
