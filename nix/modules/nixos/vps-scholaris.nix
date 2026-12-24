@@ -52,9 +52,12 @@
         set -euo pipefail
         password=$(cat /run/secrets/scholaris/db_password)
         [ -n "$password" ] || { echo "scholaris/db_password is empty"; exit 1; }
+        # psql's :'var' interpolation is not available here, so quote the
+        # value in the shell (doubling any single quote) instead.
+        quoted=$(printf '%s' "$password" | sed "s/'/''/g")
         ${pkgs.util-linux}/bin/runuser -u postgres -- \
-          ${pkgs.postgresql_17}/bin/psql -v ON_ERROR_STOP=1 -v pass="$password" \
-          -c "ALTER ROLE scholaris WITH PASSWORD :'pass'"
+          ${pkgs.postgresql_17}/bin/psql -v ON_ERROR_STOP=1 \
+          -c "ALTER ROLE scholaris WITH PASSWORD '$quoted'"
       '';
     };
   };
