@@ -564,11 +564,11 @@
     },
     "scholaris": {
       "locked": {
-        "lastModified": 1798123180,
-        "narHash": "sha256-8uqB5oGbdo9QLXlrKQxQ5XyRvGMfXtyR811ioOTz3Os=",
+        "lastModified": 1798127618,
+        "narHash": "sha256-upBGkV0MLhFF0CtbOzOyMZRwtmqPYePiL6JcSYkMR5U=",
         "owner": "arifinoid",
         "repo": "scholaris",
-        "rev": "0698bb82364d9a9aab7f6b94b4cfbf815f782092",
+        "rev": "f337c3d5357b70c8b91f1fa570ea54241752097d",
         "type": "github"
       },
       "original": {
