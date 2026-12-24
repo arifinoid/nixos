@@ -15,6 +15,9 @@
     # Local MinIO for user documents (the alternative is Cloudflare R2).
     enableMinio = true;
     storageProvider = "minio";
+
+    # 8080 is taken by the eng-geek uvicorn app on this host.
+    port = 8085;
   };
 
   services.postgresql = {
