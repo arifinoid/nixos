@@ -495,6 +495,7 @@
         "nixvim": "nixvim",
         "omp": "omp",
         "rust-overlay": "rust-overlay_3",
+        "scholaris": "scholaris",
         "sops": "sops",
         "zen-browser": "zen-browser"
       }
@@ -558,6 +559,22 @@
       "original": {
         "owner": "oxalica",
         "repo": "rust-overlay",
+        "type": "github"
+      }
+    },
+    "scholaris": {
+      "locked": {
+        "lastModified": 1798129517,
+        "narHash": "sha256-IXdCDrqCQeyIm0g61ACfdDuFEL/6zQk2BkLJHIDW5p4=",
+        "owner": "arifinoid",
+        "repo": "scholaris",
+        "rev": "9270a4fbea6d7e219eb2925af08e15e06e141527",
+        "type": "github"
+      },
+      "original": {
+        "owner": "arifinoid",
+        "ref": "fix/vps-deploy",
+        "repo": "scholaris",
         "type": "github"
       }
     },

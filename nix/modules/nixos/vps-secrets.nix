@@ -83,6 +83,39 @@ in
       # job-hooker API (/etc/jobhooker.env)
       jobhooker_api_token = mkSecret [ "jobhooker.service" ];
       jobhooker_database_url = mkSecret [ "jobhooker.service" ];
+
+      # Scholaris API (/etc/scholaris.env, rendered by the scholaris module).
+      # Empty values are deliberate: Resend and Google OAuth stay off until the
+      # keys are supplied, and the app treats them as "feature disabled".
+      "scholaris/app_key" = mkSecret [
+        "scholaris-api.service"
+        "scholaris-queue.service"
+      ];
+      "scholaris/db_password" = mkSecret [
+        "scholaris-api.service"
+        "scholaris-queue.service"
+      ];
+      "scholaris/s3_access_key" = mkSecret [ "scholaris-api.service" ];
+      "scholaris/s3_secret_key" = mkSecret [ "scholaris-api.service" ];
+      "scholaris/resend_api_key" = mkSecret [
+        "scholaris-api.service"
+        "scholaris-queue.service"
+      ];
+      "scholaris/google_client_id" = mkSecret [ "scholaris-api.service" ];
+      "scholaris/google_client_secret" = mkSecret [ "scholaris-api.service" ];
+      "scholaris/service_token" = mkSecret [ "scholaris-api.service" ];
+      "scholaris/vapid_public_key" = mkSecret [
+        "scholaris-api.service"
+        "scholaris-queue.service"
+      ];
+      "scholaris/vapid_private_key" = mkSecret [
+        "scholaris-api.service"
+        "scholaris-queue.service"
+      ];
+      "scholaris/vapid_subject" = mkSecret [
+        "scholaris-api.service"
+        "scholaris-queue.service"
+      ];
     };
     templates."/root/.9router/hermes-api-key" = {
       name = "root/.9router/hermes-api-key";

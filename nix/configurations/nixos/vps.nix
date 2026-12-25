@@ -27,6 +27,7 @@
     ezModules.vps-secrets
     ezModules.vps-ask-api
     ezModules.vps-enggeek
+    ezModules.vps-scholaris
     ezModules.vps-ssh
     ezModules.vps-agent-tools
   ];
