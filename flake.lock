@@ -564,16 +564,15 @@
     },
     "scholaris": {
       "locked": {
-        "lastModified": 1798129517,
+        "lastModified": 1798132468,
         "narHash": "sha256-IXdCDrqCQeyIm0g61ACfdDuFEL/6zQk2BkLJHIDW5p4=",
         "owner": "arifinoid",
         "repo": "scholaris",
-        "rev": "9270a4fbea6d7e219eb2925af08e15e06e141527",
+        "rev": "50034068e0528d952968360bcb219df53406ff72",
         "type": "github"
       },
       "original": {
         "owner": "arifinoid",
-        "ref": "fix/vps-deploy",
         "repo": "scholaris",
         "type": "github"
       }
