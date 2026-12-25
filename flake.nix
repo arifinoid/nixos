@@ -79,11 +79,10 @@
     omp.url = "github:can1357/oh-my-pi";
 
     # Scholaris: the NixOS module lives in its own repo and is imported by the
-    # vps host (nix/modules/nixos/vps-scholaris.nix). Pinned to the branch that
-    # carries the module's first-boot fixes; move to `github:arifinoid/scholaris`
-    # once that PR merges.
+    # vps host (nix/modules/nixos/vps-scholaris.nix). The module's first-boot
+    # fixes are on main as of arifinoid/scholaris#19.
     scholaris = {
-      url = "github:arifinoid/scholaris/fix/vps-deploy";
+      url = "github:arifinoid/scholaris";
     };
 
     # ICM memory sync: canonical store on the VPS, client on every host.
