@@ -16,7 +16,8 @@
     enableMinio = true;
     storageProvider = "minio";
 
-    # 8080 is taken by the eng-geek uvicorn app on this host.
+    # 8080 is taken by ask-api on this host (eng-geek is on 8083).
+    # Check docs/port-map.md before picking a port.
     port = 8085;
   };
 
