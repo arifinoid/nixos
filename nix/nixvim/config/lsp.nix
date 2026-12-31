@@ -1,5 +1,7 @@
 {
+  lib,
   pkgs,
+  aiEnable,
   ...
 }:
 {
@@ -128,14 +130,14 @@
     trouble.enable = true;
     trouble.lazyLoad.settings.cmd = "Trouble";
 
-    wtf.enable = true;
+    wtf.enable = aiEnable;
 
     gitsigns.enable = true;
 
     nvim-autopairs.enable = true;
     nvim-autopairs.lazyLoad.settings.event = "InsertEnter";
 
-    blink-cmp-copilot.enable = true;
+    blink-cmp-copilot.enable = aiEnable;
     blink-emoji.enable = true;
 
     blink-cmp = {
@@ -158,6 +160,8 @@
             "accept"
             "fallback"
           ];
+        }
+        // lib.optionalAttrs aiEnable {
           "<A-y>".__raw = "require('minuet').make_blink_map()";
         };
 
@@ -186,11 +190,23 @@
             "path"
             "snippets"
             "buffer"
+          ]
+          ++ lib.optionals aiEnable [
             "copilot"
             "minuet"
-            "emoji"
-          ];
+          ]
+          ++ [ "emoji" ];
           providers = {
+            emoji = {
+              module = "blink-emoji";
+              name = "Emoji";
+              score_offset = 15;
+              opts.insert = true;
+            };
+            lsp.fallbacks = [ ];
+            buffer.score_offset = -7;
+          }
+          // lib.optionalAttrs aiEnable {
             minuet = {
               name = "minuet";
               module = "minuet.blink";
@@ -204,14 +220,6 @@
               name = "copilot";
               score_offset = 100;
             };
-            emoji = {
-              module = "blink-emoji";
-              name = "Emoji";
-              score_offset = 15;
-              opts.insert = true;
-            };
-            lsp.fallbacks = [ ];
-            buffer.score_offset = -7;
           };
         };
       };

@@ -13,6 +13,9 @@ in
     delta = {
       enable = true;
     };
+    extraConfig = {
+      init.defaultBranch = "main";
+    };
     aliases = {
       gpo = "pull origin";
       ggpo = "push origin";

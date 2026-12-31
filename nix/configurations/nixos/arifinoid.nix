@@ -135,6 +135,7 @@ in
     # injects an asar patch that leaves a black window on COSMIC/Wayland.
     unstablePkgs.vesktop
     inputs.self.packages.${pkgs.system}.nvim
+    inputs.self.packages.${pkgs.system}.nviv
     inputs.zen-browser.packages.${pkgs.system}.default
   ];
   environment.variables = {

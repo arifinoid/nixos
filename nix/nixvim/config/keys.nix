@@ -1,3 +1,4 @@
+{ lib, aiEnable, ... }:
 {
   keymaps = [
     {
@@ -357,6 +358,8 @@
       };
     }
 
+  ]
+  ++ lib.optionals aiEnable [
     {
       key = "<leader>wd";
       mode = "n";
@@ -367,7 +370,8 @@
         desc = "Explain diagnostic with AI";
       };
     }
-
+  ]
+  ++ [
     {
       key = "]h";
       mode = "n";
