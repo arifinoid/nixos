@@ -73,6 +73,7 @@
     cachix
     fzf
     inputs.self.packages.${pkgs.system}.nvim
+    inputs.self.packages.${pkgs.system}.nviv
   ];
 
   fonts.packages = with pkgs; [

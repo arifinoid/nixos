@@ -1,6 +1,6 @@
+{ lib, aiEnable, ... }:
 {
   imports = [
-    ./ai
     ./autocmd.nix
     ./dashboard.nix
     ./editor
@@ -9,5 +9,6 @@
     ./keys.nix
     ./lsp.nix
     ./navigations.nix
-  ];
+  ]
+  ++ lib.optional aiEnable ./ai;
 }
