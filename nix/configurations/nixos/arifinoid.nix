@@ -2,6 +2,7 @@
   ezModules,
   pkgs,
   inputs,
+  lib,
   ...
 }:
 
@@ -107,6 +108,8 @@ in
     "networkmanager"
     "wheel"
     "docker"
+    # Strata's Intel Arc engine reaches the GPU through /dev/dri/renderD128.
+    "render"
   ];
   users.users.arifinoid.packages = with pkgs; [
     kdePackages.kate
@@ -116,6 +119,18 @@ in
     vim
     wget
     git
+    # Intel Arc A380 (Alchemist/i915) compute runtime for Strata's SYCL engine.
+    # Strata's linux-x86_64-sycl package carries oneAPI's runtime but not the
+    # GPU driver: it dlopen()s libze_loader.so.1 and lets Level Zero discover
+    # libze_intel_gpu.so.1 (docs/INTEL_ARC.md). nixpkgs-unstable is used because
+    # stable's level-zero/compute-runtime are too old to drive the A380.
+    unstablePkgs.level-zero
+    unstablePkgs.intel-compute-runtime
+    # libstdc++/libgcc_s for the oneAPI libs the engine bundles next to itself.
+    # Must be GCC 16 (GLIBCXX_3.4.35); stable's GCC 14 tops out at GLIBCXX_3.4.33.
+    unstablePkgs.gcc.cc.lib
+    # libOpenCL.so.1, dlopen()ed by the generic SYCL engine.
+    ocl-icd
     # HEIC/HEIF support: Loupe views them via glycin + libheif, and
     # `heif-dec` comes from libheif.bin for quick conversions.
     # Loupe comes from unstable: the stable 48.1 build uses GTK 4.18.6, which
@@ -138,6 +153,31 @@ in
     inputs.self.packages.${pkgs.system}.nviv
     inputs.zen-browser.packages.${pkgs.system}.default
   ];
+  # Strata's Terminal and its SYCL engine are foreign (non-Nix) binaries, which
+  # NixOS otherwise refuses to run (stub-ld). nix-ld swaps /lib64/ld-linux-x86-64.so.2
+  # for a shim that resolves libraries from NIX_LD / NIX_LD_LIBRARY_PATH.
+  #
+  # The Intel GPU libs come from nixpkgs-unstable, which builds against glibc 2.44
+  # and GCC 16. nix-ld's defaults (stable glibc 2.40, GCC 14) are too old for them:
+  # level-zero needs GLIBC_ABI_GNU2_TLS and the GPU driver needs GLIBCXX_3.4.35.
+  # So the loader and libstdc++ are pinned to the unstable builds and prepended.
+  # The engine's own bundled oneAPI libs resolve through its RUNPATH ($ORIGIN).
+  programs.nix-ld.enable = true;
+  # nix-ld 2.0.4 (stable) maps a PT_LOAD segment's anonymous .bss at the wrong
+  # address, so ld.so's _dl_rtld_map lands somewhere it does not expect and the
+  # process segfaults. nix-ld 2.0.6 fixed it ("Fix segment-relative BSS mapping"),
+  # which is what makes a glibc 2.44 loader work at all. nixpkgs-unstable carries
+  # 2.0.6; stable still carries 2.0.4.
+  programs.nix-ld.package = unstablePkgs.nix-ld;
+  programs.nix-ld.libraries = lib.mkAfter [
+    unstablePkgs.level-zero
+    unstablePkgs.intel-compute-runtime
+    pkgs.ocl-icd
+    unstablePkgs.gcc.cc.lib
+  ];
+  environment.sessionVariables.NIX_LD = lib.mkForce "${unstablePkgs.glibc}/lib/ld-linux-x86-64.so.2";
+  environment.sessionVariables.NIX_LD_LIBRARY_PATH = lib.mkForce "${unstablePkgs.glibc}/lib:${unstablePkgs.gcc.cc.lib}/lib:/run/current-system/sw/share/nix-ld/lib";
+
   environment.variables = {
     MESA_SHADER_CACHE_DIR = "$HOME/.cache/mesa_shader_cache";
   };
